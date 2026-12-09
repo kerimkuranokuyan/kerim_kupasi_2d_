@@ -1,59 +1,55 @@
-import { INITIAL_TEAMS, generateFixtures } from './teams.js';
-import { MatchEngine2D } from './engine.js';
+import { INITIAL_TEAMS, generateFixtures } from "./teams.js";
+import { MatchEngine } from "./engine.js";
 
-let teams = JSON.parse(JSON.stringify(INITIAL_TEAMS));
-let fixtures = generateFixtures(teams);
-let currentWeek = 1;
-let userTeamId = teams[0].id;
+const teamSelect = document.getElementById("teamSelect");
+const playMatchBtn = document.getElementById("playMatchBtn");
+const newSeasonBtn = document.getElementById("newSeasonBtn");
+const formationSelect = document.getElementById("formationSelect");
+const mentalitySelect = document.getElementById("mentalitySelect");
+
+const squadBody = document.getElementById("squadBody");
+const standingsBody = document.getElementById("standingsBody");
+const fixtureList = document.getElementById("fixtureList");
+const commentaryList = document.getElementById("commentaryList");
+
+const homeNameEl = document.getElementById("homeName");
+const awayNameEl = document.getElementById("awayName");
+const homeScoreEl = document.getElementById("homeScore");
+const awayScoreEl = document.getElementById("awayScore");
+const homeDotEl = document.getElementById("homeDot");
+const awayDotEl = document.getElementById("awayDot");
+const matchMinuteEl = document.getElementById("matchMinute");
+const matchStatusEl = document.getElementById("matchStatus");
+
+const pauseBtn = document.getElementById("pauseBtn");
+const speed1xBtn = document.getElementById("speed1xBtn");
+const speed2xBtn = document.getElementById("speed2xBtn");
+const pitchCanvas = document.getElementById("pitchCanvas");
+
+let teams = [];
 let standings = {};
+let fixtures = [];
+let currentWeek = 1;
+let userTeamId = "anadolu";
+let isPlaying = false;
 
-// DOM Elemanları
-const teamSelect = document.getElementById('teamSelect');
-const formationSelect = document.getElementById('formationSelect');
-const mentalitySelect = document.getElementById('mentalitySelect');
-const squadTableBody = document.querySelector('#squadTable tbody');
-const standingsTableBody = document.querySelector('#standingsTable tbody');
-const fixtureList = document.getElementById('fixtureList');
-const commentaryList = document.getElementById('commentaryList');
-
-const btnNextMatch = document.getElementById('btnNextMatch');
-const btnReset = document.getElementById('btnReset');
-const btnPause = document.getElementById('btnPause');
-const btnSpeed1x = document.getElementById('btnSpeed1x');
-const btnSpeed2x = document.getElementById('btnSpeed2x');
-
-const homeNameEl = document.getElementById('homeName');
-const awayNameEl = document.getElementById('awayName');
-const homeScoreEl = document.getElementById('homeScore');
-const awayScoreEl = document.getElementById('awayScore');
-const homeColorDot = document.getElementById('homeColorDot');
-const awayColorDot = document.getElementById('awayColorDot');
-const matchMinuteEl = document.getElementById('matchMinute');
-const matchStatusEl = document.getElementById('matchStatus');
-
-const canvas = document.getElementById('pitchCanvas');
-
-const engine = new MatchEngine2D(canvas, {
-  onMinuteTick: (min) => {
-    matchMinuteEl.textContent = `${String(min).padStart(2, '0')}'`;
+const engine = new MatchEngine(
+  pitchCanvas,
+  (text) => {
+    addCommentary(text);
+    matchMinuteEl.textContent = `${String(engine.minute).padStart(2, "0")}'`;
+    homeScoreEl.textContent = engine.score.home;
+    awayScoreEl.textContent = engine.score.away;
   },
-  onGoal: ({ minute, teamName, scorer, homeScore, awayScore }) => {
-    homeScoreEl.textContent = homeScore;
-    awayScoreEl.textContent = awayScore;
-    addCommentary(`${minute}' GOOOL! ${teamName} öne geçiyor! Golü atan: ${scorer}`, true);
-  },
-  onMatchEnd: ({ homeGoals, awayGoals }) => {
-    finishWeekMatches(homeGoals, awayGoals);
+  (finalScore) => {
+    finishWeekMatch(finalScore);
   }
-});
+);
 
-function initLeague() {
+function initSeason() {
   teams = JSON.parse(JSON.stringify(INITIAL_TEAMS));
-  fixtures = generateFixtures(teams);
-  currentWeek = 1;
   standings = {};
-
-  teams.forEach(t => {
+  teams.forEach((t) => {
     standings[t.id] = {
       id: t.id,
       name: t.name,
@@ -67,71 +63,77 @@ function initLeague() {
     };
   });
 
-  teamSelect.innerHTML = '';
-  teams.forEach(t => {
-    const opt = document.createElement('option');
-    opt.value = t.id;
-    opt.textContent = t.name;
-    teamSelect.appendChild(opt);
-  });
-
-  teamSelect.value = userTeamId;
-  btnNextMatch.disabled = false;
-  btnPause.disabled = true;
+  fixtures = generateFixtures(teams);
+  currentWeek = 1;
+  isPlaying = false;
+  playMatchBtn.disabled = false;
+  playMatchBtn.textContent = "Haftanın Maçını Oyna";
   matchMinuteEl.textContent = "00'";
-  matchStatusEl.textContent = 'Maç Bekleniyor';
-  commentaryList.innerHTML = '<li>Kerim Kupası yeni sezonu başladı! Kadronu ve taktiğini ayarla.</li>';
+  matchStatusEl.textContent = "Maç Bekleniyor";
+  homeScoreEl.textContent = "0";
+  awayScoreEl.textContent = "0";
+  homeNameEl.textContent = "Ev Sahibi";
+  awayNameEl.textContent = "Deplasman";
 
-  syncUserTeamControls();
+  populateTeamSelect();
   renderSquad();
   renderStandings();
   renderFixtures();
-  preparePreviewMatch();
+  engine.drawPitch();
+
+  commentaryList.innerHTML = "";
+  addCommentary('Yeni sezon başladı! Takımını seç ve "Haftanın Maçını Oyna" butonuna bas.');
 }
 
-function getUserTeam() {
-  return teams.find(t => t.id === userTeamId);
+function populateTeamSelect() {
+  teamSelect.innerHTML = "";
+  teams.forEach((t) => {
+    const opt = document.createElement("option");
+    opt.value = t.id;
+    opt.textContent = t.name;
+    if (t.id === userTeamId) opt.selected = true;
+    teamSelect.appendChild(opt);
+  });
 }
 
-function syncUserTeamControls() {
-  const userTeam = getUserTeam();
-  formationSelect.value = userTeam.formation;
-  mentalitySelect.value = userTeam.mentality;
+function addCommentary(text) {
+  const li = document.createElement("li");
+  li.textContent = text;
+  commentaryList.prepend(li);
 }
 
 function renderSquad() {
-  const userTeam = getUserTeam();
-  squadTableBody.innerHTML = '';
+  const team = teams.find((t) => t.id === userTeamId);
+  if (!team) return;
 
-  userTeam.players.forEach(p => {
-    const tr = document.createElement('tr');
+  squadBody.innerHTML = "";
+  team.players.forEach((p) => {
+    const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td><strong>${p.num}</strong></td>
+      <td>${p.number}</td>
       <td>${p.name}</td>
       <td>${p.pos}</td>
       <td>${p.rating}</td>
-      <td>%${p.stamina}</td>
+      <td>%${p.fitness}</td>
     `;
-    squadTableBody.appendChild(tr);
+    squadBody.appendChild(tr);
   });
 }
 
 function renderStandings() {
   const sorted = Object.values(standings).sort((a, b) => {
     if (b.pts !== a.pts) return b.pts - a.pts;
-    const gdA = a.gf - a.ga;
-    const gdB = b.gf - b.ga;
-    if (gdB !== gdA) return gdB - gdA;
+    const avA = a.gf - a.ga;
+    const avB = b.gf - b.ga;
+    if (avB !== avA) return avB - avA;
     return b.gf - a.gf;
   });
 
-  standingsTableBody.innerHTML = '';
+  standingsBody.innerHTML = "";
   sorted.forEach((row, index) => {
-    const gd = row.gf - row.ga;
-    const tr = document.createElement('tr');
-    if (row.id === userTeamId) {
-      tr.classList.add('user-team-row');
-    }
+    const tr = document.createElement("tr");
+    if (row.id === userTeamId) tr.classList.add("user-row");
+    const av = row.gf - row.ga;
     tr.innerHTML = `
       <td>${index + 1}</td>
       <td>${row.name}</td>
@@ -139,99 +141,41 @@ function renderStandings() {
       <td>${row.won}</td>
       <td>${row.drawn}</td>
       <td>${row.lost}</td>
-      <td>${gd > 0 ? '+' + gd : gd}</td>
+      <td>${av > 0 ? "+" + av : av}</td>
       <td><strong>${row.pts}</strong></td>
     `;
-    standingsTableBody.appendChild(tr);
+    standingsBody.appendChild(tr);
   });
 }
 
 function renderFixtures() {
-  fixtureList.innerHTML = '';
-  fixtures.forEach(f => {
-    const home = teams.find(t => t.id === f.homeId);
-    const away = teams.find(t => t.id === f.awayId);
-    const li = document.createElement('li');
+  fixtureList.innerHTML = "";
+  fixtures.forEach((weekObj) => {
+    const div = document.createElement("div");
+    div.className = "week-block";
 
-    if (f.played) li.classList.add('played');
-    if (f.week === currentWeek && !f.played) li.classList.add('current-week');
+    const byeTeam = teams.find((t) => t.id === weekObj.bye);
+    let html = `<div class="week-title">${weekObj.week}. Hafta (Bay: ${byeTeam ? byeTeam.name : "-"})</div>`;
 
-    const scoreText = f.played ? `${f.homeGoals} - ${f.awayGoals}` : 'vs';
-    li.innerHTML = `
-      <span><strong>H${f.week}:</strong> ${home.name}</span>
-      <strong>${scoreText}</strong>
-      <span>${away.name}</span>
-    `;
-    fixtureList.appendChild(li);
+    weekObj.matches.forEach((m) => {
+      const h = teams.find((t) => t.id === m.homeId);
+      const a = teams.find((t) => t.id === m.awayId);
+      const scoreText = m.played ? `${m.homeGoals} - ${m.awayGoals}` : "vs";
+      html += `
+        <div class="match-row">
+          <span>${h.name}</span>
+          <strong>${scoreText}</strong>
+          <span>${a.name}</span>
+        </div>
+      `;
+    });
+
+    div.innerHTML = html;
+    fixtureList.appendChild(div);
   });
 }
 
-function addCommentary(text, isGoal = false) {
-  const li = document.createElement('li');
-  li.textContent = text;
-  if (isGoal) li.classList.add('goal');
-  commentaryList.prepend(li);
-}
-
-function preparePreviewMatch() {
-  if (currentWeek > 5) return;
-  const weekMatches = fixtures.filter(f => f.week === currentWeek);
-  const featured = weekMatches.find(m => m.homeId === userTeamId || m.awayId === userTeamId) || weekMatches[0];
-
-  const home = teams.find(t => t.id === featured.homeId);
-  const away = teams.find(t => t.id === featured.awayId);
-
-  homeNameEl.textContent = home.name;
-  awayNameEl.textContent = away.name;
-  homeColorDot.style.backgroundColor = home.color;
-  awayColorDot.style.backgroundColor = away.color;
-  homeScoreEl.textContent = '0';
-  awayScoreEl.textContent = '0';
-
-  engine.setupMatch(home, away);
-}
-
-function startWeekMatch() {
-  if (currentWeek > 5) return;
-
-  const weekMatches = fixtures.filter(f => f.week === currentWeek);
-  const userMatch = weekMatches.find(m => m.homeId === userTeamId || m.awayId === userTeamId);
-
-  btnNextMatch.disabled = true;
-  btnPause.disabled = false;
-
-  if (!userMatch) {
-    // Kullanıcının takımı bu hafta BAY geçiyor, haftanın diğer maçını canlı izlet
-    const showcaseMatch = weekMatches[0];
-    const home = teams.find(t => t.id === showcaseMatch.homeId);
-    const away = teams.find(t => t.id === showcaseMatch.awayId);
-
-    addCommentary(`Hafta ${currentWeek}: Takımın bu hafta BAY geçiyor. Haftanın maçı canlı yayında!`);
-    matchStatusEl.textContent = 'Canlı (BAY Haftası)';
-    engine.setupMatch(home, away);
-    engine.start();
-    return;
-  }
-
-  const home = teams.find(t => t.id === userMatch.homeId);
-  const away = teams.find(t => t.id === userMatch.awayId);
-
-  addCommentary(`Hafta ${currentWeek} başladı: ${home.name} - ${away.name}`);
-  matchStatusEl.textContent = 'Maç Oynanıyor';
-  engine.setupMatch(home, away);
-  engine.start();
-}
-
-function simulateBotMatch(home, away) {
-  const homeAvg = home.players.reduce((s, p) => s + p.rating, 0) / home.players.length;
-  const awayAvg = away.players.reduce((s, p) => s + p.rating, 0) / away.players.length;
-
-  const homeGoals = Math.max(0, Math.round((Math.random() * 2.6) + (homeAvg - awayAvg) * 0.08));
-  const awayGoals = Math.max(0, Math.round((Math.random() * 2.4) + (awayAvg - homeAvg) * 0.08));
-  return { homeGoals, awayGoals };
-}
-
-function updateTableStats(homeId, awayId, homeGoals, awayGoals) {
+function applyMatchResult(homeId, awayId, homeGoals, awayGoals) {
   const h = standings[homeId];
   const a = standings[awayId];
 
@@ -258,97 +202,133 @@ function updateTableStats(homeId, awayId, homeGoals, awayGoals) {
   }
 }
 
-function finishWeekMatches(liveHomeGoals, liveAwayGoals) {
-  const weekMatches = fixtures.filter(f => f.week === currentWeek);
-  const liveMatch = weekMatches.find(m => m.homeId === userTeamId || m.awayId === userTeamId) || weekMatches[0];
+let activeUserMatch = null;
 
-  weekMatches.forEach(m => {
-    if (m === liveMatch) {
-      m.homeGoals = liveHomeGoals;
-      m.awayGoals = liveAwayGoals;
-    } else {
-      const home = teams.find(t => t.id === m.homeId);
-      const away = teams.find(t => t.id === m.awayId);
-      const res = simulateBotMatch(home, away);
-      m.homeGoals = res.homeGoals;
-      m.awayGoals = res.awayGoals;
-    }
-    m.played = true;
-    updateTableStats(m.homeId, m.awayId, m.homeGoals, m.awayGoals);
-  });
+function playCurrentWeek() {
+  if (isPlaying || currentWeek > fixtures.length) return;
 
-  // Kondisyon yenileme / düşüşü
-  teams.forEach(t => {
-    t.players.forEach(p => {
-      p.stamina = Math.max(75, Math.min(100, p.stamina - 4 + Math.floor(Math.random() * 4)));
+  const weekObj = fixtures[currentWeek - 1];
+  const userMatch = weekObj.matches.find(
+    (m) => m.homeId === userTeamId || m.awayId === userTeamId
+  );
+
+  // Kullanıcının takımı bu hafta BAY geçiyorsa diğer maçları simüle et
+  if (!userMatch) {
+    weekObj.matches.forEach((m) => {
+      const hg = Math.floor(Math.random() * 4);
+      const ag = Math.floor(Math.random() * 4);
+      m.played = true;
+      m.homeGoals = hg;
+      m.awayGoals = ag;
+      applyMatchResult(m.homeId, m.awayId, hg, ag);
     });
+
+    addCommentary(`${currentWeek}. Haftada takımın BAY geçti. Diğer maçlar tamamlandı.`);
+    currentWeek++;
+    renderStandings();
+    renderFixtures();
+    checkSeasonEnd();
+    return;
+  }
+
+  activeUserMatch = userMatch;
+  isPlaying = true;
+  playMatchBtn.disabled = true;
+  matchStatusEl.textContent = "Canlı Oynanıyor";
+
+  const homeTeam = teams.find((t) => t.id === userMatch.homeId);
+  const awayTeam = teams.find((t) => t.id === userMatch.awayId);
+
+  homeNameEl.textContent = homeTeam.name;
+  awayNameEl.textContent = awayTeam.name;
+  homeDotEl.style.backgroundColor = homeTeam.color;
+  awayDotEl.style.backgroundColor = awayTeam.color;
+  homeScoreEl.textContent = "0";
+  awayScoreEl.textContent = "0";
+
+  const userTactics = {
+    formation: formationSelect.value,
+    mentality: mentalitySelect.value
+  };
+
+  const isUserHome = homeTeam.id === userTeamId;
+  engine.start(
+    homeTeam,
+    awayTeam,
+    isUserHome ? userTactics : null,
+    !isUserHome ? userTactics : null
+  );
+}
+
+function finishWeekMatch(finalScore) {
+  const weekObj = fixtures[currentWeek - 1];
+
+  if (activeUserMatch) {
+    activeUserMatch.played = true;
+    activeUserMatch.homeGoals = finalScore.home;
+    activeUserMatch.awayGoals = finalScore.away;
+    applyMatchResult(activeUserMatch.homeId, activeUserMatch.awayId, finalScore.home, finalScore.away);
+  }
+
+  // Haftanın diğer maçını otomatik simüle et
+  weekObj.matches.forEach((m) => {
+    if (!m.played) {
+      const hg = Math.floor(Math.random() * 4);
+      const ag = Math.floor(Math.random() * 4);
+      m.played = true;
+      m.homeGoals = hg;
+      m.awayGoals = ag;
+      applyMatchResult(m.homeId, m.awayId, hg, ag);
+    }
   });
 
-  matchStatusEl.textContent = 'Maç Sona Erdi';
-  btnPause.disabled = true;
-  addCommentary(`90' Maç bitti! Hafta ${currentWeek} tamamlandı.`);
-
+  isPlaying = false;
+  activeUserMatch = null;
+  matchStatusEl.textContent = "Maç Tamamlandı";
   currentWeek++;
+
   renderStandings();
   renderFixtures();
-  renderSquad();
+  checkSeasonEnd();
+}
 
-  if (currentWeek <= 5) {
-    btnNextMatch.disabled = false;
-    setTimeout(() => {
-      if (!engine.isRunning) preparePreviewMatch();
-    }, 1500);
+function checkSeasonEnd() {
+  if (currentWeek > fixtures.length) {
+    playMatchBtn.disabled = true;
+    playMatchBtn.textContent = "Sezon Bitti";
+    const champion = Object.values(standings).sort((a, b) => b.pts - a.pts)[0];
+    addCommentary(`🏆 Sezon tamamlandı! Kerim Kupası Şampiyonu: ${champion.name}`);
   } else {
-    const champion = Object.values(standings).sort((a, b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga))[0];
-    addCommentary(`🏆 SEZON SONU! Kerim Kupası Şampiyonu: ${champion.name}!`, true);
-    matchStatusEl.textContent = `Şampiyon: ${champion.name}`;
+    playMatchBtn.disabled = false;
   }
 }
 
-// Olay Dinleyicileri
-teamSelect.addEventListener('change', (e) => {
-  if (engine.isRunning) return;
+teamSelect.addEventListener("change", (e) => {
+  if (isPlaying) return;
   userTeamId = e.target.value;
-  syncUserTeamControls();
   renderSquad();
   renderStandings();
-  preparePreviewMatch();
 });
 
-formationSelect.addEventListener('change', (e) => {
-  const userTeam = getUserTeam();
-  userTeam.formation = e.target.value;
-  if (!engine.isRunning) preparePreviewMatch();
-});
+playMatchBtn.addEventListener("click", playCurrentWeek);
+newSeasonBtn.addEventListener("click", initSeason);
 
-mentalitySelect.addEventListener('change', (e) => {
-  const userTeam = getUserTeam();
-  userTeam.mentality = e.target.value;
-});
-
-btnNextMatch.addEventListener('click', startWeekMatch);
-
-btnReset.addEventListener('click', () => {
-  engine.stop();
-  initLeague();
-});
-
-btnPause.addEventListener('click', () => {
+pauseBtn.addEventListener("click", () => {
+  if (!isPlaying) return;
   const paused = engine.togglePause();
-  btnPause.textContent = paused ? 'Devam Et' : 'Duraklat';
+  pauseBtn.textContent = paused ? "Devam Et" : "Duraklat";
 });
 
-btnSpeed1x.addEventListener('click', () => {
+speed1xBtn.addEventListener("click", () => {
   engine.setSpeed(1);
-  btnSpeed1x.classList.add('active');
-  btnSpeed2x.classList.remove('active');
+  speed1xBtn.classList.add("active");
+  speed2xBtn.classList.remove("active");
 });
 
-btnSpeed2x.addEventListener('click', () => {
+speed2xBtn.addEventListener("click", () => {
   engine.setSpeed(2);
-  btnSpeed2x.classList.add('active');
-  btnSpeed1x.classList.remove('active');
+  speed2xBtn.classList.add("active");
+  speed1xBtn.classList.remove("active");
 });
 
-// Oyunu Başlat
-initLeague();
+initSeason();

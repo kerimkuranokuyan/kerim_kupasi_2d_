@@ -11,6 +11,8 @@ export class MatchEngine {
     this.minute = 0;
     this.tick = 0;
     this.score = { home: 0, away: 0 };
+    this.players = [];
+    this.ball = { x: canvas.width / 2, y: canvas.height / 2, vx: 0, vy: 0 };
   }
 
   getFormationCoords(formation, isHome) {
@@ -62,7 +64,7 @@ export class MatchEngine {
     return bonus;
   }
 
-  start(homeTeam, awayTeam, homeTactics = { formation: "2-2-1", mentality: "Dengeli" }, awayTactics = null) {
+  start(homeTeam, awayTeam, homeTactics = null, awayTactics = null) {
     cancelAnimationFrame(this.animId);
     this.homeTeam = homeTeam;
     this.awayTeam = awayTeam;
@@ -74,7 +76,11 @@ export class MatchEngine {
     const formations = ["2-2-1", "3-1-1", "1-2-2"];
     const mentalities = ["Dengeli", "Hücum", "Savunma"];
 
-    this.homeTactics = homeTactics || { formation: "2-2-1", mentality: "Dengeli" };
+    this.homeTactics = homeTactics || {
+      formation: formations[Math.floor(Math.random() * formations.length)],
+      mentality: mentalities[Math.floor(Math.random() * mentalities.length)]
+    };
+
     this.awayTactics = awayTactics || {
       formation: formations[Math.floor(Math.random() * formations.length)],
       mentality: mentalities[Math.floor(Math.random() * mentalities.length)]
@@ -86,7 +92,9 @@ export class MatchEngine {
     this.setupPlayers();
     this.resetBall(Math.random() < 0.5 ? "home" : "away");
 
-    this.onEvent?.(`Maç başladı! Taktikler: ${this.homeTactics.formation} (${this.homeTactics.mentality}) vs ${this.awayTactics.formation} (${this.awayTactics.mentality})`);
+    this.onEvent?.(
+      `Maç başladı! ${homeTeam.name} [${this.homeTactics.formation} - ${this.homeTactics.mentality}] vs ${awayTeam.name} [${this.awayTactics.formation} - ${this.awayTactics.mentality}]`
+    );
     this.loop();
   }
 
@@ -100,7 +108,7 @@ export class MatchEngine {
       this.players.push({
         ...p,
         side: "home",
-        color: this.homeTeam.color || "#1d4ed8",
+        color: this.homeTeam.color || "#dc2626",
         homeX: hCoords[i].x,
         homeY: hCoords[i].y,
         x: hCoords[i].x,
@@ -114,7 +122,7 @@ export class MatchEngine {
       this.players.push({
         ...p,
         side: "away",
-        color: this.awayTeam.color || "#dc2626",
+        color: this.awayTeam.color || "#1d4ed8",
         homeX: aCoords[i].x,
         homeY: aCoords[i].y,
         x: aCoords[i].x,
@@ -130,7 +138,7 @@ export class MatchEngine {
     const h = this.canvas.height;
     const dir = kickoffSide === "home" ? 1 : -1;
     const randomAngle = (Math.random() - 0.5) * 1.4;
-    const speed = 2.6 + Math.random() * 1.4;
+    const speed = 2.8 + Math.random() * 1.4;
 
     this.ball = {
       x: w / 2,
@@ -141,9 +149,9 @@ export class MatchEngine {
     };
 
     this.players.forEach((p) => {
-      p.x = p.homeX + (Math.random() - 0.5) * 18;
-      p.y = p.homeY + (Math.random() - 0.5) * 18;
-      p.cooldown = 15;
+      p.x = p.homeX + (Math.random() - 0.5) * 16;
+      p.y = p.homeY + (Math.random() - 0.5) * 16;
+      p.cooldown = 14;
     });
   }
 
@@ -161,12 +169,14 @@ export class MatchEngine {
     const h = this.canvas.height;
 
     this.tick += this.speed;
-    const newMinute = Math.min(90, Math.floor(this.tick / 28));
+    const newMinute = Math.min(90, Math.floor(this.tick / 26));
     if (newMinute > this.minute) {
       this.minute = newMinute;
       if (this.minute === 45) this.onEvent?.("45' İlk yarı sona erdi.");
       if (this.minute >= 90) {
-        this.onEvent?.(`90' Maç bitti! Skor: ${this.homeTeam.name} ${this.score.home} - ${this.score.away} ${this.awayTeam.name}`);
+        this.onEvent?.(
+          `90' Maç bitti! Sonuç: ${this.homeTeam.name} ${this.score.home} - ${this.score.away} ${this.awayTeam.name}`
+        );
         cancelAnimationFrame(this.animId);
         this.onFinish?.(this.score);
         return;
@@ -178,9 +188,9 @@ export class MatchEngine {
     this.ball.vx *= 0.992;
     this.ball.vy *= 0.992;
 
-    if (Math.hypot(this.ball.vx, this.ball.vy) < 0.7) {
-      this.ball.vx += (Math.random() - 0.5) * 1.8;
-      this.ball.vy += (Math.random() - 0.5) * 1.8;
+    if (Math.hypot(this.ball.vx, this.ball.vy) < 0.75) {
+      this.ball.vx += (Math.random() - 0.5) * 2.0;
+      this.ball.vy += (Math.random() - 0.5) * 2.0;
     }
 
     if (this.ball.y < 14) {
@@ -197,7 +207,9 @@ export class MatchEngine {
     if (this.ball.x <= 10) {
       if (this.ball.y >= goalTop && this.ball.y <= goalBottom) {
         this.score.away++;
-        this.onEvent?.(`GOL! ${this.minute}' ${this.awayTeam.name} ağları havalandırdı! (${this.score.home}-${this.score.away})`);
+        this.onEvent?.(
+          `GOL! ${this.minute}' ${this.awayTeam.name} golü buldu! (${this.score.home}-${this.score.away})`
+        );
         this.resetBall("home");
         return;
       } else {
@@ -209,7 +221,9 @@ export class MatchEngine {
     if (this.ball.x >= w - 10) {
       if (this.ball.y >= goalTop && this.ball.y <= goalBottom) {
         this.score.home++;
-        this.onEvent?.(`GOL! ${this.minute}' ${this.homeTeam.name} golü buldu! (${this.score.home}-${this.score.away})`);
+        this.onEvent?.(
+          `GOL! ${this.minute}' ${this.homeTeam.name} ağları havalandırdı! (${this.score.home}-${this.score.away})`
+        );
         this.resetBall("away");
         return;
       } else {
@@ -226,8 +240,8 @@ export class MatchEngine {
       const bonus = isHome ? this.homeBonus : this.awayBonus;
 
       let shiftX = 0;
-      if (tactics.mentality === "Hücum") shiftX = isHome ? 42 : -42;
-      if (tactics.mentality === "Savunma") shiftX = isHome ? -32 : 32;
+      if (tactics.mentality === "Hücum") shiftX = isHome ? 40 : -40;
+      if (tactics.mentality === "Savunma") shiftX = isHome ? -30 : 30;
 
       let targetX = p.homeX + shiftX;
       let targetY = p.homeY;
@@ -270,7 +284,7 @@ export class MatchEngine {
           this.ball.vx = Math.cos(clearAngle) * clearPower * clearDir;
           this.ball.vy = Math.sin(clearAngle) * clearPower;
           if (Math.random() < 0.35) {
-            this.onEvent?.(`Kurtarış! ${this.minute}' Kaleci ${p.name} gole izin vermedi!`);
+            this.onEvent?.(`${this.minute}' Kaleci ${p.name} kritik bir kurtarış yaptı!`);
           }
           return;
         }
@@ -290,8 +304,8 @@ export class MatchEngine {
           this.ball.vx = Math.cos(angle) * shotPower;
           this.ball.vy = Math.sin(angle) * shotPower;
 
-          if (Math.random() < 0.28) {
-            this.onEvent?.(`Şut! ${this.minute}' ${p.name} kaleyi yokladı!`);
+          if (Math.random() < 0.25) {
+            this.onEvent?.(`${this.minute}' ${p.name} kaleye sert bir şut gönderdi!`);
           }
         } else {
           const teammates = this.players.filter(
@@ -315,7 +329,7 @@ export class MatchEngine {
     });
   }
 
-  draw() {
+  drawPitch() {
     const ctx = this.ctx;
     const w = this.canvas.width;
     const h = this.canvas.height;
@@ -343,9 +357,14 @@ export class MatchEngine {
 
     const goalTop = h * 0.34;
     const goalH = h * 0.32;
-    ctx.fillStyle = "rgba(255,255,255,0.25)";
+    ctx.fillStyle = "rgba(255,255,255,0.28)";
     ctx.fillRect(2, goalTop, 8, goalH);
     ctx.fillRect(w - 10, goalTop, 8, goalH);
+  }
+
+  draw() {
+    this.drawPitch();
+    const ctx = this.ctx;
 
     this.players.forEach((p) => {
       ctx.beginPath();

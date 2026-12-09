@@ -1,32 +1,29 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kerim Kupası - 2D Menajerlik Oyunu</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <header class="top-bar">
     <div class="brand">
       <h1>KERİM KUPASI <span class="badge">2D MENAJERLİK</span></h1>
-      <p>5 Takımlı Özel Lig • Kütüphanesiz Saf HTML5, CSS3 & ES6+ Motoru</p>
+      <p>5 Takımlı Özel Lig • Kütüphanesiz Saf HTML5, CSS3 &amp; ES6+ Motoru</p>
     </div>
-    <div class="controls-bar">
+    <div class="controls">
       <label for="teamSelect">Yönetilen Takım:</label>
       <select id="teamSelect"></select>
-      <button id="btnNextMatch" class="btn primary">Haftanın Maçını Oyna</button>
-      <button id="btnReset" class="btn secondary">Yeni Sezon</button>
+      <button id="playMatchBtn" class="btn btn-primary">Haftanın Maçını Oyna</button>
+      <button id="newSeasonBtn" class="btn btn-secondary">Yeni Sezon</button>
     </div>
   </header>
 
   <main class="dashboard">
-    <!-- Sol Panel: Kadro ve Taktik -->
-    <section class="card squad-panel">
-      <header class="card-header">
-        <h2>Kadro ve Taktik Ayarları</h2>
-      </header>
-      <div class="tactics-box">
+    <section class="card">
+      <h2>Kadro ve Taktik Ayarları</h2>
+      <div class="tactics-grid">
         <div class="form-group">
           <label for="formationSelect">Diziliş:</label>
           <select id="formationSelect">
@@ -38,14 +35,15 @@
         <div class="form-group">
           <label for="mentalitySelect">Oyun Anlayışı:</label>
           <select id="mentalitySelect">
-            <option value="balanced">Dengeli</option>
-            <option value="attack">Hücum</option>
-            <option value="defend">Savunma</option>
+            <option value="Dengeli">Dengeli</option>
+            <option value="Hücum">Hücum</option>
+            <option value="Savunma">Savunma</option>
           </select>
         </div>
       </div>
-      <div class="table-wrapper">
-        <table id="squadTable">
+
+      <div class="table-wrap">
+        <table>
           <thead>
             <tr>
               <th>No</th>
@@ -55,38 +53,35 @@
               <th>Kondisyon</th>
             </tr>
           </thead>
-          <tbody></tbody>
+          <tbody id="squadBody"></tbody>
         </table>
       </div>
     </section>
 
-    <!-- Orta Panel: 2D Canlı Maç Sahası -->
-    <section class="card pitch-panel">
-      <header class="card-header match-header">
-        <div class="team-score home">
-          <span class="dot" id="homeColorDot"></span>
+    <section class="card pitch-card">
+      <div class="scoreboard">
+        <div class="team-score">
+          <span class="dot" id="homeDot"></span>
           <strong id="homeName">Ev Sahibi</strong>
-          <span class="score" id="homeScore">0</span>
+          <span class="score-num" id="homeScore">0</span>
         </div>
         <div class="match-clock">
           <span id="matchMinute">00'</span>
           <small id="matchStatus">Maç Bekleniyor</small>
         </div>
-        <div class="team-score away">
-          <span class="score" id="awayScore">0</span>
+        <div class="team-score">
+          <span class="score-num" id="awayScore">0</span>
           <strong id="awayName">Deplasman</strong>
-          <span class="dot" id="awayColorDot"></span>
+          <span class="dot" id="awayDot"></span>
         </div>
-      </header>
-
-      <div class="canvas-container">
-        <canvas id="pitchCanvas" width="640" height="400"></canvas>
       </div>
 
-      <div class="match-speed-controls">
-        <button id="btnPause" class="btn small" disabled>Duraklat</button>
-        <button id="btnSpeed1x" class="btn small active">1x Hız</button>
-        <button id="btnSpeed2x" class="btn small">2x Hız</button>
+      <canvas id="pitchCanvas" width="600" height="360"></canvas>
+
+      <div class="sim-controls">
+        <button id="pauseBtn" class="btn btn-small">Duraklat</button>
+        <button id="speed1xBtn" class="btn btn-small active">1x Hız</button>
+        <button id="speed2xBtn" class="btn btn-small">2x Hız</button>
       </div>
 
       <div class="commentary-box">
@@ -97,13 +92,10 @@
       </div>
     </section>
 
-    <!-- Sağ Panel: Puan Durumu ve Fikstür -->
-    <aside class="card standings-panel">
-      <header class="card-header">
-        <h2>Puan Durumu (5 Takım)</h2>
-      </header>
-      <div class="table-wrapper">
-        <table id="standingsTable">
+    <section class="card">
+      <h2>Puan Durumu (5 Takım)</h2>
+      <div class="table-wrap">
+        <table>
           <thead>
             <tr>
               <th>#</th>
@@ -116,19 +108,17 @@
               <th>P</th>
             </tr>
           </thead>
-          <tbody></tbody>
+          <tbody id="standingsBody"></tbody>
         </table>
       </div>
 
-      <header class="card-header sub-header">
-        <h2>Fikstür & Sonuçlar</h2>
-      </header>
-      <ul id="fixtureList" class="fixture-list"></ul>
-    </aside>
+      <h2 class="mt-16">Fikstür &amp; Sonuçlar</h2>
+      <div id="fixtureList" class="fixture-list"></div>
+    </section>
   </main>
 
-  <footer class="footer-note">
-    <p>Tamamen kurgusal ve telifsiz Kerim Kupası 2D Futbol Menajerlik Simülasyonu • Vanilla JS ES6+ & HTML5 Canvas</p>
+  <footer class="footer">
+    Tamamen kurgusal ve telifsiz Kerim Kupası 2D Futbol Menajerlik Simülasyonu • Vanilla JS ES6+ &amp; HTML5 Canvas
   </footer>
 
   <script type="module" src="app.js"></script>
