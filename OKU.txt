@@ -1,0 +1,19 @@
+KERİM KUPASI - 2D FUTBOL MENAJERLİK OYUNU
+=========================================
+
+Görseldeki Vanilla HTML5, CSS3 ve ES6+ standartlarına sadık kalınarak sıfırdan hazırlanmıştır.
+Hiçbir harici kütüphane veya framework içermez.
+
+DOSYA YAPISI:
+- index.html : Ana arayüz ve HTML5 Canvas yapısı
+- style.css  : Flexbox & CSS Grid tabanlı menajerlik paneli tasarımı
+- teams.js   : 5 adet kurgusal takım, oyuncu kadroları ve lig fikstürü modülü
+- engine.js  : 2D yuvarlak oyuncularla canlı maç simülasyonu motoru
+- app.js     : Puan durumu, taktik seçimi ve oyun akışı yöneticisi
+
+NASIL ÇALIŞTIRILIR?
+ES6 Modülleri (type="module") kullanıldığı için yerel bir sunucu üzerinden açmanız önerilir:
+1. VS Code kullanıyorsanız "Live Server" eklentisi ile index.html dosyasını açın.
+2. Veya terminalde proje klasörüne girip şu komutu çalıştırın:
+   python -m http.server 8000
+   Ardından tarayıcıda http://localhost:8000 adresine gidin.
